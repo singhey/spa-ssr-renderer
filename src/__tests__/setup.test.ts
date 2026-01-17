@@ -1,5 +1,5 @@
-import { loadConfig } from '../config';
-import { ConsoleLogger } from '../utils';
+import { loadConfig } from '../config/index.js';
+import { ConsoleLogger } from '../utils/index.js';
 
 describe('Project Foundation Setup', () => {
   test('should load default configuration', () => {

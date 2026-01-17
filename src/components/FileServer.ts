@@ -1,4 +1,4 @@
-import { FileServer as IFileServer, Response } from '../types';
+import { FileServer as IFileServer, Response } from '../types/index.js';
 
 export class FileServer implements IFileServer {
   async serveFile(filePath: string, res: Response): Promise<void> {

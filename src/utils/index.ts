@@ -1,1 +1,1 @@
-export { Logger, ConsoleLogger } from './logger';
+export { type Logger, ConsoleLogger } from './logger.js';

@@ -1,4 +1,4 @@
-import { SSRRenderer as ISSRRenderer, RenderOptions } from '../types';
+import { SSRRenderer as ISSRRenderer, RenderOptions } from '../types/index.js';
 
 export class SSRRenderer implements ISSRRenderer {
   async render(url: string, options?: RenderOptions): Promise<string> {

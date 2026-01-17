@@ -1,4 +1,4 @@
-import { CacheManager as ICacheManager, CacheStats } from '../types';
+import { CacheManager as ICacheManager, CacheStats } from '../types/index.js';
 
 export class CacheManager implements ICacheManager {
   async get(key: string): Promise<string | null> {

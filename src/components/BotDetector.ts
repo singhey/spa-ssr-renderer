@@ -1,6 +1,6 @@
-import { BotDetector as IBotDetector, BotInfo } from '../types';
+import { BotDetector as IBotDetector, BotInfo } from '../types/index.js';
 import { UAParser } from 'ua-parser-js';
-import { isBot } from 'ua-parser-js/helpers'
+import { isBot } from 'ua-parser-js/bot-detection'
 
 export class BotDetector implements IBotDetector {
   private customPatterns: RegExp[] = [];

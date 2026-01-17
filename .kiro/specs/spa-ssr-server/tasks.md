@@ -7,7 +7,7 @@ Use pnpm for installing dependencies
 
 ## Tasks
 
-- [X] 1. Set up project foundation and core interfaces
+- [x] 1. Set up project foundation and core interfaces
   - Install required dependencies (express, playwright, ua-parser-js, fast-check, jest)
   - Create TypeScript interfaces for all core components
   - Set up basic project structure and configuration files

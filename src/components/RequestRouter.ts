@@ -1,4 +1,4 @@
-import { RequestRouter as IRequestRouter, Request, Response } from '../types';
+import { RequestRouter as IRequestRouter, Request, Response } from '../types/index.js';
 
 export class RequestRouter implements IRequestRouter {
   async handleRequest(req: Request, res: Response): Promise<void> {

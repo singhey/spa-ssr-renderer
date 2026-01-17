@@ -1,4 +1,4 @@
-import { ServerConfig } from '../types';
+import { ServerConfig } from '../types/index.js';
 
 export const defaultConfig: ServerConfig = {
   port: parseInt(process.env.PORT || '3001', 10),

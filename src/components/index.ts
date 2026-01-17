@@ -1,5 +1,5 @@
-export { BotDetector } from './BotDetector';
-export { FileServer } from './FileServer';
-export { RequestRouter } from './RequestRouter';
-export { CacheManager } from './CacheManager';
-export { SSRRenderer } from './SSRRenderer';
+export { BotDetector } from './BotDetector.js';
+export { FileServer } from './FileServer.js';
+export { RequestRouter } from './RequestRouter.js';
+export { CacheManager } from './CacheManager.js';
+export { SSRRenderer } from './SSRRenderer.js';
