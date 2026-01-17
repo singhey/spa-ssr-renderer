@@ -1,0 +1,29 @@
+import { ServerConfig } from '../types';
+
+export const defaultConfig: ServerConfig = {
+  port: parseInt(process.env.PORT || '3001', 10),
+  staticDir: process.env.STATIC_DIR || 'public',
+  spaEntryPoint: process.env.SPA_ENTRY_POINT || 'index.html',
+  cache: {
+    type: (process.env.CACHE_TYPE as 'memory' | 'redis') || 'memory',
+    ttl: parseInt(process.env.CACHE_TTL || '300000', 10), // 5 minutes
+    maxSize: parseInt(process.env.CACHE_MAX_SIZE || '100', 10),
+    redisUrl: process.env.REDIS_URL,
+  },
+  renderer: {
+    timeout: parseInt(process.env.RENDER_TIMEOUT || '30000', 10), // 30 seconds
+    viewport: {
+      width: parseInt(process.env.VIEWPORT_WIDTH || '1280', 10),
+      height: parseInt(process.env.VIEWPORT_HEIGHT || '720', 10),
+    },
+    waitForNetworkIdle: process.env.WAIT_FOR_NETWORK_IDLE === 'true',
+  },
+  botDetection: {
+    customPatterns: [],
+    enableVerification: process.env.ENABLE_BOT_VERIFICATION === 'true',
+  },
+};
+
+export function loadConfig(): ServerConfig {
+  return { ...defaultConfig };
+}
