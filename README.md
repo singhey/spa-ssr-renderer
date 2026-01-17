@@ -35,7 +35,16 @@ const config: ServerConfig = {
   port: 3000,
   staticDir: 'public',
   spaEntryPoint: 'index.html',
-  prerenderPaths: ['/', '/about', '/products'], // Optional: paths to pre-render
+  prerender: {
+    // Explicit paths to pre-render
+    paths: ['/', '/about', '/products'],
+    
+    // Sitemaps to parse (URLs or local file paths)
+    sitemaps: ['https://example.com/sitemap.xml', './public/sitemap.xml'],
+    
+    // Paths or patterns to exclude (supports wildcards)
+    exclude: ['/admin/*', '/api/*', '/private']
+  },
   cache: {
     type: 'memory',
     ttl: 300000, // 5 minutes
@@ -90,7 +99,10 @@ Configure the server using environment variables:
 - `PORT` - Server port (default: 3000)
 - `STATIC_DIR` - Static files directory (default: public)
 - `SPA_ENTRY_POINT` - SPA entry file (default: index.html)
-- `PRERENDER_PATHS` - Comma-separated list of paths to pre-render (e.g., "/,/about,/products")
+- **Pre-rendering Configuration:**
+  - `PRERENDER_PATHS` - Comma-separated list of paths to pre-render (e.g., "/,/about,/products")
+  - `PRERENDER_SITEMAPS` - Comma-separated list of sitemap URLs or file paths (e.g., "https://example.com/sitemap.xml,./public/sitemap.xml")
+  - `PRERENDER_EXCLUDE` - Comma-separated list of paths or patterns to exclude (supports wildcards: `*` and `?`)
 - `CACHE_TYPE` - Cache type: memory|redis (default: memory)
 - `CACHE_TTL` - Cache TTL in ms (default: 300000)
 - `RENDER_TIMEOUT` - Render timeout in ms (default: 30000)
@@ -101,12 +113,57 @@ Configure the server using environment variables:
 
 1. **Static Files**: If a file exists in the static directory, it's served directly
 2. **Pre-rendering**: On startup, specified paths are rendered using Playwright and cached
+   - **Explicit Paths**: Define specific paths to pre-render
+   - **Sitemap Support**: Parse sitemaps (URLs or local files) to discover paths
+   - **Exclusions**: Use patterns to exclude paths from pre-rendering (e.g., `/admin/*`, `/api/*`)
 3. **Bot Detection**: Incoming requests are analyzed for bot User-Agents using ua-parser-js
 4. **Smart Serving**:
    - **Bots**: Served pre-rendered, cached HTML for instant SEO-friendly content
    - **Regular Users**: Served the SPA entry point for full client-side interactivity
 5. **SPA Fallback**: For routes without file extensions, serves the SPA entry point (index.html)
-6. **Caching**: Pre-rendered content is cached in memory with configurable TTL
+6. **Caching**: Pre-rendered content is cached using `@isaacs/ttlcache` with configurable TTL
+
+### Pre-rendering Configuration Examples
+
+**Explicit paths only:**
+```typescript
+prerender: {
+  paths: ['/', '/about', '/products', '/contact']
+}
+```
+
+**Using sitemaps:**
+```typescript
+prerender: {
+  sitemaps: [
+    'https://example.com/sitemap.xml',  // Remote sitemap
+    './public/sitemap.xml'               // Local sitemap
+  ]
+}
+```
+
+**With exclusions (supports wildcards):**
+```typescript
+prerender: {
+  paths: ['/', '/about', '/products'],
+  sitemaps: ['./public/sitemap.xml'],
+  exclude: [
+    '/admin/*',      // Exclude all admin paths
+    '/api/*',        // Exclude all API paths
+    '/private',      // Exclude specific path
+    '*/draft'        // Exclude all draft pages
+  ]
+}
+```
+
+**Combined configuration:**
+```typescript
+prerender: {
+  paths: ['/', '/about'],              // Always pre-render these
+  sitemaps: ['./public/sitemap.xml'],  // Plus paths from sitemap
+  exclude: ['/admin/*', '/api/*']      // But exclude these patterns
+}
+```
 
 ## Project Structure
 

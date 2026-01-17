@@ -83,11 +83,18 @@ export interface CacheEntry {
 }
 
 // Configuration Types
+export interface PrerenderConfig {
+  paths?: string[]; // Explicit paths to pre-render
+  sitemaps?: string[]; // URLs or file paths to sitemaps
+  exclude?: string[]; // Paths or patterns to exclude from pre-rendering
+}
+
 export interface ServerConfig {
   port: number;
   staticDir: string;
   spaEntryPoint: string;
-  prerenderPaths?: string[]; // Optional list of paths to pre-render
+  prerender?: PrerenderConfig; // Enhanced pre-render configuration
+  prerenderPaths?: string[]; // Deprecated: use prerender.paths instead
   cache: {
     type: 'memory' | 'redis';
     ttl: number;

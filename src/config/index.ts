@@ -6,6 +6,18 @@ export const defaultConfig: ServerConfig = {
   port: parseInt(process.env.PORT || '3001', 10),
   staticDir: process.env.STATIC_DIR || 'public',
   spaEntryPoint: process.env.SPA_ENTRY_POINT || 'index.html',
+  prerender: {
+    paths: process.env.PRERENDER_PATHS 
+      ? process.env.PRERENDER_PATHS.split(',').map(p => p.trim())
+      : undefined,
+    sitemaps: process.env.PRERENDER_SITEMAPS
+      ? process.env.PRERENDER_SITEMAPS.split(',').map(s => s.trim())
+      : undefined,
+    exclude: process.env.PRERENDER_EXCLUDE
+      ? process.env.PRERENDER_EXCLUDE.split(',').map(e => e.trim())
+      : undefined,
+  },
+  // Backward compatibility
   prerenderPaths: process.env.PRERENDER_PATHS 
     ? process.env.PRERENDER_PATHS.split(',').map(p => p.trim())
     : undefined,

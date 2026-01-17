@@ -7,6 +7,8 @@ import { ConsoleLogger } from './utils/index.js';
 import { BotDetector } from './components/BotDetector.js';
 import { CacheManager } from './components/CacheManager.js';
 import { SSRRenderer } from './components/SSRRenderer.js';
+import Sitemapper from 'sitemapper';
+import { readFileSync } from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -104,21 +106,127 @@ export class SPASSRServer {
     });
   }
 
+  private async getPrerenderPaths(): Promise<string[]> {
+    const paths = new Set<string>();
+    
+    // Support backward compatibility with prerenderPaths
+    const legacyPaths = this.config.prerenderPaths;
+    if (legacyPaths && legacyPaths.length > 0) {
+      legacyPaths.forEach(p => paths.add(p));
+    }
+
+    // Get paths from new prerender config
+    const prerenderConfig = this.config.prerender;
+    if (!prerenderConfig) {
+      return Array.from(paths);
+    }
+
+    // Add explicit paths
+    if (prerenderConfig.paths && prerenderConfig.paths.length > 0) {
+      prerenderConfig.paths.forEach(p => paths.add(p));
+    }
+
+    // Parse sitemaps
+    if (prerenderConfig.sitemaps && prerenderConfig.sitemaps.length > 0) {
+      for (const sitemapSource of prerenderConfig.sitemaps) {
+        try {
+          const sitemapPaths = await this.parseSitemap(sitemapSource);
+          sitemapPaths.forEach(p => paths.add(p));
+        } catch (error) {
+          this.logger.error(`Failed to parse sitemap ${sitemapSource}:`, error);
+        }
+      }
+    }
+
+    // Apply exclusions
+    if (prerenderConfig.exclude && prerenderConfig.exclude.length > 0) {
+      const excludePatterns = prerenderConfig.exclude.map(pattern => {
+        // Convert glob-like patterns to regex
+        const regexPattern = pattern
+          .replace(/\*/g, '.*')
+          .replace(/\?/g, '.');
+        return new RegExp(`^${regexPattern}$`);
+      });
+
+      return Array.from(paths).filter(path => {
+        return !excludePatterns.some(pattern => pattern.test(path));
+      });
+    }
+
+    return Array.from(paths);
+  }
+
+  private async parseSitemap(source: string): Promise<string[]> {
+    try {
+      // Check if it's a local file path
+      if (source.startsWith('./') || source.startsWith('../') || !source.startsWith('http')) {
+        const filePath = path.isAbsolute(source) 
+          ? source 
+          : path.join(process.cwd(), source);
+        
+        const content = readFileSync(filePath, 'utf-8');
+        return this.extractUrlsFromSitemapXml(content);
+      }
+
+      // It's a URL, fetch it
+      const sitemap = new Sitemapper({
+        url: source,
+        timeout: 15000,
+      });
+
+      const { sites } = await sitemap.fetch();
+      
+      // Extract paths from full URLs
+      return sites.map(url => {
+        try {
+          const urlObj = new URL(url);
+          return urlObj.pathname;
+        } catch {
+          return url;
+        }
+      });
+    } catch (error) {
+      this.logger.error(`Error parsing sitemap ${source}:`, error);
+      return [];
+    }
+  }
+
+  private extractUrlsFromSitemapXml(xml: string): string[] {
+    const urls: string[] = [];
+    const locRegex = /<loc>(.*?)<\/loc>/g;
+    let match;
+
+    while ((match = locRegex.exec(xml)) !== null) {
+      try {
+        const url = match[1];
+        const urlObj = new URL(url);
+        urls.push(urlObj.pathname);
+      } catch {
+        // If it's not a full URL, treat it as a path
+        urls.push(match[1]);
+      }
+    }
+
+    return urls;
+  }
+
   private async prerenderPaths(): Promise<void> {
-    if (!this.config.prerenderPaths || this.config.prerenderPaths.length === 0) {
+    const pathsToRender = await this.getPrerenderPaths();
+
+    if (pathsToRender.length === 0) {
       this.logger.info('No paths to pre-render');
       return;
     }
 
     this.isPrerendering = true;
-    this.logger.info(`Starting pre-rendering of ${this.config.prerenderPaths.length} paths...`);
+    this.logger.info(`Starting pre-rendering of ${pathsToRender.length} paths...`);
 
     try {
       await this.renderer.initialize();
 
       const baseUrl = `http://localhost:${this.config.port}`;
 
-      for (const path of this.config.prerenderPaths) {
+      for (const path of pathsToRender) {
         try {
           this.logger.info(`Pre-rendering: ${path}`);
           const url = `${baseUrl}${path}`;
@@ -150,7 +258,13 @@ export class SPASSRServer {
       this.logger.info(`SPA SSR Server running on port ${this.config.port}`);
 
       // Pre-render paths after server starts
-      if (this.config.prerenderPaths && this.config.prerenderPaths.length > 0) {
+      const hasPrerenderConfig = this.config.prerender && (
+        (this.config.prerender.paths && this.config.prerender.paths.length > 0) ||
+        (this.config.prerender.sitemaps && this.config.prerender.sitemaps.length > 0)
+      );
+      const hasLegacyConfig = this.config.prerenderPaths && this.config.prerenderPaths.length > 0;
+
+      if (hasPrerenderConfig || hasLegacyConfig) {
         // Give the server a moment to be fully ready
         setTimeout(() => {
           this.prerenderPaths().catch((err) => {

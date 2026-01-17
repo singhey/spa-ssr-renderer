@@ -7,6 +7,24 @@ const config: ServerConfig = {
   port: 3000,
   staticDir: 'public',
   spaEntryPoint: 'index.html',
+  prerender: {
+    // Explicit paths to pre-render
+    paths: ['/', '/about', '/products', '/contact'],
+    
+    // Sitemaps to parse (URLs or local file paths)
+    sitemaps: [
+      'https://example.com/sitemap.xml',
+      './public/sitemap.xml'
+    ],
+    
+    // Paths or patterns to exclude from pre-rendering
+    exclude: [
+      '/admin/*',
+      '/api/*',
+      '/private',
+      '*/draft'
+    ]
+  },
   cache: {
     type: 'memory',
     ttl: 300000, // 5 minutes
