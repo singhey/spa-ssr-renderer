@@ -1,6 +1,6 @@
 {
   "name": "@singhey/spa-ssr-renderer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A Node.js server that intelligently serves SPAs with server-side rendering for bots and crawlers",
   "main": "dist/server.js",
   "types": "dist/server.d.ts",
