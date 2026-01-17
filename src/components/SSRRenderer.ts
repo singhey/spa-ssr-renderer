@@ -33,8 +33,9 @@ export class SSRRenderer implements ISSRRenderer {
     try {
       const timeout = options?.timeout || 30000;
 
+      // Navigate and wait for network to be idle (no pending requests)
       await page.goto(url, {
-        waitUntil: options?.waitForNetworkIdle ? 'networkidle' : 'domcontentloaded',
+        waitUntil: 'networkidle',
         timeout,
       });
 
@@ -42,6 +43,9 @@ export class SSRRenderer implements ISSRRenderer {
       if (options?.waitForSelector) {
         await page.waitForSelector(options.waitForSelector, { timeout });
       }
+
+      // Additional wait to ensure dynamic content is rendered
+      await page.waitForLoadState('networkidle', { timeout });
 
       // Get the rendered HTML
       const html = await page.content();

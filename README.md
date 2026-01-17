@@ -1,4 +1,4 @@
-# SPA Server-Side Rendering Server
+# @singhey/spa-ssr-renderer
 
 A Node.js server application that intelligently serves Single Page Applications (SPAs) by providing server-side rendered content to bots and crawlers while serving the original SPA files to regular users.
 
@@ -6,19 +6,21 @@ A Node.js server application that intelligently serves Single Page Applications 
 
 - **Bot Detection**: Identifies web crawlers and search engine bots using ua-parser-js
 - **Server-Side Rendering**: Uses Playwright for headless browser rendering
-- **Intelligent Caching**: In-memory LRU cache with configurable TTL
+- **Intelligent Caching**: TTL-based cache with `@isaacs/ttlcache`
 - **Static File Serving**: Efficient serving of static assets with SPA fallback
+- **Sitemap Support**: Parse sitemaps to discover paths for pre-rendering
+- **Exclusion Patterns**: Flexible path exclusion with wildcard support
 - **Graceful Fallbacks**: Continues operation even when components fail
 - **Library & CLI**: Can be used as an importable library or standalone CLI tool
 
 ## Installation
 
 ```bash
-npm install spa-ssr-server
+npm install @singhey/spa-ssr-renderer
 # or
-pnpm add spa-ssr-server
+pnpm add @singhey/spa-ssr-renderer
 # or
-yarn add spa-ssr-server
+yarn add @singhey/spa-ssr-renderer
 ```
 
 ## Usage
@@ -28,7 +30,7 @@ yarn add spa-ssr-server
 Import and use the server in your Node.js application:
 
 ```typescript
-import { SPASSRServer, ServerConfig } from 'spa-ssr-server';
+import { SPASSRServer, ServerConfig } from '@singhey/spa-ssr-renderer';
 
 // Define your configuration
 const config: ServerConfig = {
@@ -85,11 +87,11 @@ Run directly from the command line:
 
 ```bash
 # Using npx
-npx spa-ssr-server
+npx @singhey/spa-ssr-renderer
 
 # Or install globally
-npm install -g spa-ssr-server
-spa-ssr-server
+npm install -g @singhey/spa-ssr-renderer
+spa-ssr-renderer
 ```
 
 ### Environment Variables
@@ -103,6 +105,7 @@ Configure the server using environment variables:
   - `PRERENDER_PATHS` - Comma-separated list of paths to pre-render (e.g., "/,/about,/products")
   - `PRERENDER_SITEMAPS` - Comma-separated list of sitemap URLs or file paths (e.g., "https://example.com/sitemap.xml,./public/sitemap.xml")
   - `PRERENDER_EXCLUDE` - Comma-separated list of paths or patterns to exclude (supports wildcards: `*` and `?`)
+  - `PRERENDER_CONCURRENCY` - Number of pages to render in parallel (default: 5, recommended: 5-20)
 - `CACHE_TYPE` - Cache type: memory|redis (default: memory)
 - `CACHE_TTL` - Cache TTL in ms (default: 300000)
 - `RENDER_TIMEOUT` - Render timeout in ms (default: 30000)
@@ -112,10 +115,12 @@ Configure the server using environment variables:
 ## How It Works
 
 1. **Static Files**: If a file exists in the static directory, it's served directly
-2. **Pre-rendering**: On startup, specified paths are rendered using Playwright and cached
+2. **Parallel Pre-rendering**: On startup, specified paths are rendered in parallel using Playwright
    - **Explicit Paths**: Define specific paths to pre-render
    - **Sitemap Support**: Parse sitemaps (URLs or local files) to discover paths
    - **Exclusions**: Use patterns to exclude paths from pre-rendering (e.g., `/admin/*`, `/api/*`)
+   - **Concurrency Control**: Configure how many pages render simultaneously (default: 5)
+   - **Network Idle**: Waits for all network requests to complete before capturing HTML
 3. **Bot Detection**: Incoming requests are analyzed for bot User-Agents using ua-parser-js
 4. **Smart Serving**:
    - **Bots**: Served pre-rendered, cached HTML for instant SEO-friendly content
@@ -142,7 +147,7 @@ prerender: {
 }
 ```
 
-**With exclusions (supports wildcards):**
+**With exclusions and concurrency:**
 ```typescript
 prerender: {
   paths: ['/', '/about', '/products'],
@@ -152,7 +157,8 @@ prerender: {
     '/api/*',        // Exclude all API paths
     '/private',      // Exclude specific path
     '*/draft'        // Exclude all draft pages
-  ]
+  ],
+  concurrency: 10    // Render 10 pages in parallel (default: 5)
 }
 ```
 
@@ -161,9 +167,17 @@ prerender: {
 prerender: {
   paths: ['/', '/about'],              // Always pre-render these
   sitemaps: ['./public/sitemap.xml'],  // Plus paths from sitemap
-  exclude: ['/admin/*', '/api/*']      // But exclude these patterns
+  exclude: ['/admin/*', '/api/*'],     // But exclude these patterns
+  concurrency: 8                       // Render 8 pages at a time
 }
 ```
+
+### Performance Tips
+
+- **Concurrency**: Higher values (10-20) speed up pre-rendering but use more memory
+- **Network Idle**: Pages wait for all requests to complete, ensuring dynamic content is captured
+- **Batch Processing**: Pages are rendered in batches to prevent overwhelming the system
+- **Timeout**: Configure `renderer.timeout` for slow-loading pages (default: 30s)
 
 ## Project Structure
 

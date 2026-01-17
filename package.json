@@ -1,7 +1,7 @@
 {
-  "name": "spa-ssr-server",
-  "version": "1.0.0",
-  "description": "SPA Server-Side Rendering Server",
+  "name": "@singhey/spa-ssr-renderer",
+  "version": "1.0.1",
+  "description": "A Node.js server that intelligently serves SPAs with server-side rendering for bots and crawlers",
   "main": "dist/server.js",
   "types": "dist/server.d.ts",
   "type": "module",
@@ -12,11 +12,12 @@
     }
   },
   "bin": {
-    "spa-ssr-server": "./dist/index.js"
+    "spa-ssr-renderer": "./dist/index.js"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc",
@@ -25,17 +26,33 @@
     "watch": "tsx watch src/index.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "prepublishOnly": "pnpm run build"
   },
   "keywords": [
-    "typescript",
-    "nodejs",
-    "server",
+    "spa",
     "ssr",
-    "spa"
+    "server-side-rendering",
+    "seo",
+    "bot-detection",
+    "prerendering",
+    "playwright",
+    "fastify",
+    "cache",
+    "sitemap",
+    "typescript",
+    "nodejs"
   ],
-  "author": "",
+  "author": "singhey",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/singhey/spa-ssr-renderer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/singhey/spa-ssr-renderer/issues"
+  },
+  "homepage": "https://github.com/singhey/spa-ssr-renderer#readme",
   "devDependencies": {
     "@types/node": "^20.0.0",
     "ts-node": "^10.9.0",
@@ -56,5 +73,8 @@
     "sitemapper": "^4.0.2",
     "ts-jest": "^29.4.6",
     "ua-parser-js": "^2.0.8"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

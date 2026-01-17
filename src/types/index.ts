@@ -87,6 +87,7 @@ export interface PrerenderConfig {
   paths?: string[]; // Explicit paths to pre-render
   sitemaps?: string[]; // URLs or file paths to sitemaps
   exclude?: string[]; // Paths or patterns to exclude from pre-rendering
+  concurrency?: number; // Number of pages to render in parallel (default: 5)
 }
 
 export interface ServerConfig {

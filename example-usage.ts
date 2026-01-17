@@ -1,6 +1,6 @@
-// Example: How to use spa-ssr-server as a library in your project
+// Example: How to use @singhey/spa-ssr-renderer as a library in your project
 
-import { SPASSRServer, ServerConfig } from 'spa-ssr-server';
+import { SPASSRServer, ServerConfig } from '@singhey/spa-ssr-renderer';
 
 // Define your custom configuration
 const config: ServerConfig = {
@@ -23,7 +23,10 @@ const config: ServerConfig = {
       '/api/*',
       '/private',
       '*/draft'
-    ]
+    ],
+    
+    // Number of pages to render in parallel (default: 5)
+    concurrency: 10
   },
   cache: {
     type: 'memory',

@@ -16,6 +16,9 @@ export const defaultConfig: ServerConfig = {
     exclude: process.env.PRERENDER_EXCLUDE
       ? process.env.PRERENDER_EXCLUDE.split(',').map(e => e.trim())
       : undefined,
+    concurrency: process.env.PRERENDER_CONCURRENCY
+      ? parseInt(process.env.PRERENDER_CONCURRENCY, 10)
+      : 5,
   },
   // Backward compatibility
   prerenderPaths: process.env.PRERENDER_PATHS 

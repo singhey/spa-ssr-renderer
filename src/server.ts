@@ -1,7 +1,6 @@
 import fastify, { FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { ServerConfig } from './types/index.js';
 import { ConsoleLogger } from './utils/index.js';
 import { BotDetector } from './components/BotDetector.js';
@@ -9,9 +8,6 @@ import { CacheManager } from './components/CacheManager.js';
 import { SSRRenderer } from './components/SSRRenderer.js';
 import Sitemapper from 'sitemapper';
 import { readFileSync } from 'fs';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export interface ServerOptions {
   config: ServerConfig;
@@ -57,8 +53,9 @@ export class SPASSRServer {
 
   private setupRoutes(): void {
     // Register static file serving for public directory
+    console.log("Dir to load files is", this.config.staticDir)
     this.server.register(fastifyStatic, {
-      root: path.join(__dirname, '..', this.config.staticDir),
+      root: this.config.staticDir,
       prefix: '/',
     });
 
@@ -219,32 +216,57 @@ export class SPASSRServer {
     }
 
     this.isPrerendering = true;
-    this.logger.info(`Starting pre-rendering of ${pathsToRender.length} paths...`);
+    const concurrency = this.config.prerender?.concurrency || 5;
+    this.logger.info(
+      `Starting parallel pre-rendering of ${pathsToRender.length} paths (concurrency: ${concurrency})...`
+    );
 
     try {
       await this.renderer.initialize();
 
       const baseUrl = `http://localhost:${this.config.port}`;
+      const results: Array<{ path: string; success: boolean; error?: any }> = [];
 
-      for (const path of pathsToRender) {
-        try {
-          this.logger.info(`Pre-rendering: ${path}`);
-          const url = `${baseUrl}${path}`;
-          
-          const html = await this.renderer.render(url, {
-            timeout: this.config.renderer.timeout,
-            viewport: this.config.renderer.viewport,
-            waitForNetworkIdle: this.config.renderer.waitForNetworkIdle,
-          });
+      // Process paths in batches for controlled concurrency
+      for (let i = 0; i < pathsToRender.length; i += concurrency) {
+        const batch = pathsToRender.slice(i, i + concurrency);
+        
+        const batchPromises = batch.map(async (path) => {
+          try {
+            this.logger.info(`Pre-rendering: ${path}`);
+            const url = `${baseUrl}${path}`;
+            
+            const html = await this.renderer.render(url, {
+              timeout: this.config.renderer.timeout,
+              viewport: this.config.renderer.viewport,
+              waitForNetworkIdle: this.config.renderer.waitForNetworkIdle,
+            });
 
-          await this.cacheManager.set(path, html, this.config.cache.ttl);
-          this.logger.info(`✓ Pre-rendered and cached: ${path}`);
-        } catch (error) {
-          this.logger.error(`✗ Failed to pre-render ${path}:`, error);
-        }
+            await this.cacheManager.set(path, html, this.config.cache.ttl);
+            this.logger.info(`✓ Pre-rendered and cached: ${path}`);
+            return { path, success: true };
+          } catch (error) {
+            this.logger.error(`✗ Failed to pre-render ${path}:`, error);
+            return { path, success: false, error };
+          }
+        });
+
+        // Wait for current batch to complete before starting next batch
+        const batchResults = await Promise.allSettled(batchPromises);
+        results.push(
+          ...batchResults.map(r => 
+            r.status === 'fulfilled' ? r.value : { path: 'unknown', success: false }
+          )
+        );
       }
 
-      this.logger.info('Pre-rendering complete!');
+      // Count successes and failures
+      const successful = results.filter(r => r.success).length;
+      const failed = results.length - successful;
+
+      this.logger.info(
+        `Pre-rendering complete! ✓ ${successful} succeeded, ✗ ${failed} failed`
+      );
     } catch (error) {
       this.logger.error('Pre-rendering failed:', error);
     } finally {
