@@ -7,8 +7,100 @@ A Node.js server application that intelligently serves Single Page Applications 
 - **Bot Detection**: Identifies web crawlers and search engine bots using ua-parser-js
 - **Server-Side Rendering**: Uses Playwright for headless browser rendering
 - **Intelligent Caching**: In-memory LRU cache with configurable TTL
-- **Static File Serving**: Efficient serving of static assets
+- **Static File Serving**: Efficient serving of static assets with SPA fallback
 - **Graceful Fallbacks**: Continues operation even when components fail
+- **Library & CLI**: Can be used as an importable library or standalone CLI tool
+
+## Installation
+
+```bash
+npm install spa-ssr-server
+# or
+pnpm add spa-ssr-server
+# or
+yarn add spa-ssr-server
+```
+
+## Usage
+
+### As a Library
+
+Import and use the server in your Node.js application:
+
+```typescript
+import { SPASSRServer, ServerConfig } from 'spa-ssr-server';
+
+// Define your configuration
+const config: ServerConfig = {
+  port: 3000,
+  staticDir: 'public',
+  spaEntryPoint: 'index.html',
+  cache: {
+    type: 'memory',
+    ttl: 300000, // 5 minutes
+    maxSize: 100,
+  },
+  renderer: {
+    timeout: 30000,
+    viewport: { width: 1280, height: 720 },
+    waitForNetworkIdle: false,
+  },
+  botDetection: {
+    customPatterns: [],
+    enableVerification: false,
+  },
+};
+
+// Create and start server
+const server = new SPASSRServer({ config });
+
+await server.start();
+console.log('Server running!');
+
+// Access underlying Fastify instance for custom routes
+const fastifyInstance = server.getServer();
+fastifyInstance.get('/api/custom', async () => {
+  return { message: 'Custom endpoint' };
+});
+
+// Graceful shutdown
+process.on('SIGTERM', async () => {
+  await server.stop();
+});
+```
+
+### As a CLI Tool
+
+Run directly from the command line:
+
+```bash
+# Using npx
+npx spa-ssr-server
+
+# Or install globally
+npm install -g spa-ssr-server
+spa-ssr-server
+```
+
+### Environment Variables
+
+Configure the server using environment variables:
+
+- `PORT` - Server port (default: 3000)
+- `STATIC_DIR` - Static files directory (default: public)
+- `SPA_ENTRY_POINT` - SPA entry file (default: index.html)
+- `CACHE_TYPE` - Cache type: memory|redis (default: memory)
+- `CACHE_TTL` - Cache TTL in ms (default: 300000)
+- `RENDER_TIMEOUT` - Render timeout in ms (default: 30000)
+- `VIEWPORT_WIDTH` - Render viewport width (default: 1280)
+- `VIEWPORT_HEIGHT` - Render viewport height (default: 720)
+
+## How It Works
+
+1. **Static Files**: If a file exists in the static directory, it's served directly
+2. **SPA Fallback**: For routes without file extensions, serves the SPA entry point (index.html)
+3. **Bot Detection**: Identifies bots and serves server-side rendered content (coming soon)
+4. **Caching**: Caches rendered content for improved performance (coming soon)
 
 ## Project Structure
 
