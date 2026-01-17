@@ -225,6 +225,19 @@ npx playwright install
 - `pnpm test:watch` - Run tests in watch mode
 - `pnpm test:coverage` - Run tests with coverage
 
+### Release Scripts
+
+- `pnpm run release:patch` - Release bug fix (1.0.0 → 1.0.1)
+- `pnpm run release:minor` - Release new feature (1.0.0 → 1.1.0)
+- `pnpm run release:major` - Release breaking change (1.0.0 → 2.0.0)
+
+Each release script automatically:
+1. Bumps version in package.json
+2. Creates git commit and tag
+3. Pushes to remote repository
+4. Builds the package
+5. Publishes to npm
+
 ### Environment Variables
 
 - `PORT` - Server port (default: 3000)
