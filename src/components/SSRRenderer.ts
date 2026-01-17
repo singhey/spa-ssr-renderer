@@ -1,18 +1,65 @@
 import { SSRRenderer as ISSRRenderer, RenderOptions } from '../types/index.js';
+import { chromium, Browser, Page } from 'playwright';
 
 export class SSRRenderer implements ISSRRenderer {
-  async render(url: string, options?: RenderOptions): Promise<string> {
-    // Implementation will be added in task 7
-    throw new Error('Method not implemented.');
-  }
+  private browser: Browser | null = null;
+  private isInitialized = false;
 
   async initialize(): Promise<void> {
-    // Implementation will be added in task 7
-    throw new Error('Method not implemented.');
+    if (this.isInitialized) {
+      return;
+    }
+
+    this.browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+    this.isInitialized = true;
+  }
+
+  async render(url: string, options?: RenderOptions): Promise<string> {
+    if (!this.browser) {
+      await this.initialize();
+    }
+
+    if (!this.browser) {
+      throw new Error('Browser not initialized');
+    }
+
+    const page: Page = await this.browser.newPage({
+      viewport: options?.viewport || { width: 1280, height: 720 },
+    });
+
+    try {
+      const timeout = options?.timeout || 30000;
+
+      await page.goto(url, {
+        waitUntil: options?.waitForNetworkIdle ? 'networkidle' : 'domcontentloaded',
+        timeout,
+      });
+
+      // Wait for specific selector if provided
+      if (options?.waitForSelector) {
+        await page.waitForSelector(options.waitForSelector, { timeout });
+      }
+
+      // Get the rendered HTML
+      const html = await page.content();
+      
+      await page.close();
+      
+      return html;
+    } catch (error) {
+      await page.close();
+      throw error;
+    }
   }
 
   async cleanup(): Promise<void> {
-    // Implementation will be added in task 7
-    throw new Error('Method not implemented.');
+    if (this.browser) {
+      await this.browser.close();
+      this.browser = null;
+      this.isInitialized = false;
+    }
   }
 }

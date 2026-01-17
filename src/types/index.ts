@@ -1,5 +1,4 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { UAParser } from 'ua-parser-js';
 
 // Core request/response types
 export interface Request extends FastifyRequest {}
@@ -88,6 +87,7 @@ export interface ServerConfig {
   port: number;
   staticDir: string;
   spaEntryPoint: string;
+  prerenderPaths?: string[]; // Optional list of paths to pre-render
   cache: {
     type: 'memory' | 'redis';
     ttl: number;

@@ -35,6 +35,7 @@ const config: ServerConfig = {
   port: 3000,
   staticDir: 'public',
   spaEntryPoint: 'index.html',
+  prerenderPaths: ['/', '/about', '/products'], // Optional: paths to pre-render
   cache: {
     type: 'memory',
     ttl: 300000, // 5 minutes
@@ -89,6 +90,7 @@ Configure the server using environment variables:
 - `PORT` - Server port (default: 3000)
 - `STATIC_DIR` - Static files directory (default: public)
 - `SPA_ENTRY_POINT` - SPA entry file (default: index.html)
+- `PRERENDER_PATHS` - Comma-separated list of paths to pre-render (e.g., "/,/about,/products")
 - `CACHE_TYPE` - Cache type: memory|redis (default: memory)
 - `CACHE_TTL` - Cache TTL in ms (default: 300000)
 - `RENDER_TIMEOUT` - Render timeout in ms (default: 30000)
@@ -98,9 +100,13 @@ Configure the server using environment variables:
 ## How It Works
 
 1. **Static Files**: If a file exists in the static directory, it's served directly
-2. **SPA Fallback**: For routes without file extensions, serves the SPA entry point (index.html)
-3. **Bot Detection**: Identifies bots and serves server-side rendered content (coming soon)
-4. **Caching**: Caches rendered content for improved performance (coming soon)
+2. **Pre-rendering**: On startup, specified paths are rendered using Playwright and cached
+3. **Bot Detection**: Incoming requests are analyzed for bot User-Agents using ua-parser-js
+4. **Smart Serving**:
+   - **Bots**: Served pre-rendered, cached HTML for instant SEO-friendly content
+   - **Regular Users**: Served the SPA entry point for full client-side interactivity
+5. **SPA Fallback**: For routes without file extensions, serves the SPA entry point (index.html)
+6. **Caching**: Pre-rendered content is cached in memory with configurable TTL
 
 ## Project Structure
 

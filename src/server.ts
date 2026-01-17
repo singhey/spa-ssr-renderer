@@ -4,6 +4,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { ServerConfig } from './types/index.js';
 import { ConsoleLogger } from './utils/index.js';
+import { BotDetector } from './components/BotDetector.js';
+import { CacheManager } from './components/CacheManager.js';
+import { SSRRenderer } from './components/SSRRenderer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,24 +20,34 @@ export class SPASSRServer {
   private server: FastifyInstance;
   private config: ServerConfig;
   private logger: ConsoleLogger;
+  private botDetector: BotDetector;
+  private cacheManager: CacheManager;
+  private renderer: SSRRenderer;
+  private isPrerendering = false;
 
   constructor(options: ServerOptions) {
     this.config = options.config;
     this.logger = options.logger || new ConsoleLogger();
+    this.botDetector = new BotDetector();
+    this.cacheManager = new CacheManager(
+      this.config.cache.maxSize,
+      this.config.cache.ttl
+    );
+    this.renderer = new SSRRenderer();
 
     // Configure Fastify with pretty logging in development
     const isDev = process.env.NODE_ENV !== 'production';
     this.server = fastify({
-      logger: isDev ? {
-        transport: {
-          target: 'pino-pretty',
-          options: {
-            colorize: true,
-            translateTime: 'HH:MM:ss Z',
-            ignore: 'pid,hostname'
-          }
-        }
-      } : true
+      // logger: isDev ? {
+      //   transport: {
+      //     target: 'pino-pretty',
+      //     options: {
+      //       colorize: true,
+      //       translateTime: 'HH:MM:ss Z',
+      //       ignore: 'pid,hostname'
+      //     }
+      //   },
+      // } : true
     });
 
     this.setupRoutes();
@@ -45,6 +58,22 @@ export class SPASSRServer {
     this.server.register(fastifyStatic, {
       root: path.join(__dirname, '..', this.config.staticDir),
       prefix: '/',
+    });
+
+    // Main request handler - check for bots and serve cached content
+    this.server.addHook('onRequest', async (request, reply) => {
+      const userAgent = request.headers['user-agent'] || '';
+      const isBot = this.botDetector.isBot(userAgent);
+
+      if (isBot) {
+        const cachedContent = await this.cacheManager.get(request.url);
+        
+        if (cachedContent) {
+          this.logger.info(`Serving cached content for bot: ${request.url}`);
+          reply.type('text/html').send(cachedContent);
+          return;
+        }
+      }
     });
 
     // SPA fallback - serve index.html for non-file routes
@@ -64,18 +93,71 @@ export class SPASSRServer {
 
     // Basic health check route
     this.server.get('/health', async () => {
+      const cacheStats = this.cacheManager.getStats();
       return {
         status: 'OK',
         timestamp: new Date().toISOString(),
-        version: '1.0.0'
+        version: '1.0.0',
+        cache: cacheStats,
+        prerendering: this.isPrerendering,
       };
     });
+  }
+
+  private async prerenderPaths(): Promise<void> {
+    if (!this.config.prerenderPaths || this.config.prerenderPaths.length === 0) {
+      this.logger.info('No paths to pre-render');
+      return;
+    }
+
+    this.isPrerendering = true;
+    this.logger.info(`Starting pre-rendering of ${this.config.prerenderPaths.length} paths...`);
+
+    try {
+      await this.renderer.initialize();
+
+      const baseUrl = `http://localhost:${this.config.port}`;
+
+      for (const path of this.config.prerenderPaths) {
+        try {
+          this.logger.info(`Pre-rendering: ${path}`);
+          const url = `${baseUrl}${path}`;
+          
+          const html = await this.renderer.render(url, {
+            timeout: this.config.renderer.timeout,
+            viewport: this.config.renderer.viewport,
+            waitForNetworkIdle: this.config.renderer.waitForNetworkIdle,
+          });
+
+          await this.cacheManager.set(path, html, this.config.cache.ttl);
+          this.logger.info(`✓ Pre-rendered and cached: ${path}`);
+        } catch (error) {
+          this.logger.error(`✗ Failed to pre-render ${path}:`, error);
+        }
+      }
+
+      this.logger.info('Pre-rendering complete!');
+    } catch (error) {
+      this.logger.error('Pre-rendering failed:', error);
+    } finally {
+      this.isPrerendering = false;
+    }
   }
 
   async start(): Promise<void> {
     try {
       await this.server.listen({ port: this.config.port, host: '0.0.0.0' });
       this.logger.info(`SPA SSR Server running on port ${this.config.port}`);
+
+      // Pre-render paths after server starts
+      if (this.config.prerenderPaths && this.config.prerenderPaths.length > 0) {
+        // Give the server a moment to be fully ready
+        setTimeout(() => {
+          this.prerenderPaths().catch((err) => {
+            this.logger.error('Pre-rendering error:', err);
+          });
+        }, 1000);
+      }
     } catch (err) {
       this.logger.error('Failed to start server:', err);
       throw err;
@@ -84,6 +166,7 @@ export class SPASSRServer {
 
   async stop(): Promise<void> {
     try {
+      await this.renderer.cleanup();
       await this.server.close();
       this.logger.info('Server stopped gracefully');
     } catch (err) {
@@ -97,4 +180,4 @@ export class SPASSRServer {
   }
 }
 
-export { ServerConfig } from './types/index.js';
+export { type ServerConfig } from './types/index.js';

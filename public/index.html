@@ -1,95 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPA SSR Server Demo</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem;
+      line-height: 1.6;
+    }
+    h1 { color: #2563eb; }
+    .status { 
+      padding: 1rem;
+      background: #f0f9ff;
+      border-left: 4px solid #2563eb;
+      margin: 1rem 0;
+    }
+    #dynamic-content {
+      padding: 1rem;
+      background: #fef3c7;
+      border-radius: 0.5rem;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>SPA SSR Server Demo</h1>
+  <div class="status">
+    <strong>Status:</strong> Static file serving is working!
+  </div>
+  
+  <div id="dynamic-content">
+    <p>Loading dynamic content...</p>
+  </div>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+  <div id="app">
+    <h2>Features</h2>
+    <ul>
+      <li>✅ Static file serving with SPA fallback</li>
+      <li>✅ Bot detection using ua-parser-js</li>
+      <li>✅ Pre-rendering with Playwright</li>
+      <li>✅ In-memory caching</li>
+      <li>✅ Graceful error handling</li>
+    </ul>
+  </div>
 
-    <!-- Canonical URL is set dynamically per page via react-helmet -->
-
-    <!-- Favicon -->
-    <link rel="icon" href="/lovable-uploads/bf43e539-9f25-418f-b8cd-8cbede67d07e.png" type="image/png" />
-
-    <!-- SEO Title & Description -->
-    <title>Bokimo - Stop getting ghosted after job applications</title>
-    <meta name="description" content="Email follow-ups that land interviews" />
-
-    <meta name="author" content="Lovable" />
-
-    <!-- Open Graph (OG) -->
-    <meta property="og:title" content="Bokimo - Follow Up Emails That Get You Noticed" />
-    <meta
-      property="og:description"
-      content="Stop getting ghosted by recruiters. Bokimo helps job seekers send polite, professional follow-up emails that increase response rates and land more interviews."
-    />
-    <meta property="og:url" content="https://www.bokimo.com/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="/lovable-uploads/7bea117e-dac8-48b3-8935-838f77b97d3e.png" />
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Bokimo - Follow Up Emails That Get You Noticed" />
-    <meta
-      name="twitter:description"
-      content="Stop getting ghosted by recruiters. Bokimo helps job seekers send polite, professional follow-up emails that increase response rates and land more interviews."
-    />
-    <meta name="twitter:site" content="@bokimo_app" />
-    <meta name="twitter:image" content="/lovable-uploads/7bea117e-dac8-48b3-8935-838f77b97d3e.png" />
-
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GW6GLKT82E"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-GW6GLKT82E');
-    </script>
-
-    <!-- Reddit Pixel -->
-    <script>
-      !function(w,d){if(!w.rdt){var p=w.rdt=function(){p.sendEvent?p.sendEvent.apply(p,arguments):p.callQueue.push(arguments)};p.callQueue=[];var t=d.createElement("script");t.src="https://www.redditstatic.com/ads/pixel.js",t.async=!0;var s=d.getElementsByTagName("script")[0];s.parentNode.insertBefore(t,s)}}(window,document);rdt('init','a2_i15j373skfp1');rdt('track', 'PageVisit');
-    </script>
-    <!-- End Reddit Pixel -->
-    <script type="module" crossorigin src="/assets/index-ganGmOx0.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CKrP_bSF.css">
-  </head>
-
-  <body>
-    <div id="root"></div>
-    <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
-    <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
-    <!-- Waitlist widget script -->
-    <!-- Meta Pixel Code -->
-    <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '426255147224109');
-      fbq('track', 'PageView');
-    </script>
-    <!-- End Meta Pixel Code -->
-
-    <!-- PostHog Analytics -->
-    <script>
-      !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init Ie Ts Ms Ee Es Rs capture Ge calculateEventProperties Os register register_once register_for_session unregister unregister_for_session js getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveyLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty Ds Fs createPersonProfile Ls Ps opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing Cs debug I As getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-      posthog.init('phc_nz39qi8pkcGcfrcGdqL9Yc83UmXzoKHYm5DjXETkJVv', {
-          api_host: 'https://us.i.posthog.com',
-          defaults: '2025-05-24',
-          person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
-      })
-    </script>
-  </body>
+  <script>
+    // Simulate dynamic content loading
+    setTimeout(() => {
+      document.getElementById('dynamic-content').innerHTML = `
+        <p><strong>Dynamic content loaded!</strong></p>
+        <p>Timestamp: ${new Date().toISOString()}</p>
+        <p>This content is rendered client-side for regular users, but pre-rendered for bots.</p>
+      `;
+    }, 500);
+  </script>
+</body>
 </html>

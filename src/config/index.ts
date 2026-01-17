@@ -1,9 +1,14 @@
 import { ServerConfig } from '../types/index.js';
+import {config} from 'dotenv'
+config()
 
 export const defaultConfig: ServerConfig = {
   port: parseInt(process.env.PORT || '3001', 10),
   staticDir: process.env.STATIC_DIR || 'public',
   spaEntryPoint: process.env.SPA_ENTRY_POINT || 'index.html',
+  prerenderPaths: process.env.PRERENDER_PATHS 
+    ? process.env.PRERENDER_PATHS.split(',').map(p => p.trim())
+    : undefined,
   cache: {
     type: (process.env.CACHE_TYPE as 'memory' | 'redis') || 'memory',
     ttl: parseInt(process.env.CACHE_TTL || '300000', 10), // 5 minutes
